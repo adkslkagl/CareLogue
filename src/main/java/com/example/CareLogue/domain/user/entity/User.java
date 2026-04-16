@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@Table(name = "users") // "user"는 DB 예약어인 경우가 많아 "users"로 씁니다.
+@Table(name = "users")
 public class User {
 
     @Id
@@ -23,8 +23,11 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    // 일반 로그인을 위한 비밀번호 (소셜 로그인은 null 가능)
+    private String password;
+
     @Column(nullable = false)
-    private String provider; // "google" 또는 "kakao"
+    private String provider; // "google", "local" (일반회원) 등
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -32,25 +35,23 @@ public class User {
 
     private String providerId;
 
-    // JWT Refresh Token 저장용 (나중에 Redis로 옮길 수도 있지만 기본적으로 DB에 둡니다)
     private String refreshToken;
 
     @Builder
-    public User(String name, String email, String provider, String providerId, Role role) {
+    public User(String name, String email, String password, String provider, String providerId, Role role) {
         this.name = name;
         this.email = email;
-        this.providerId = providerId;
+        this.password = password;
         this.provider = provider;
+        this.providerId = providerId;
         this.role = role;
     }
 
-    // 소셜 로그인 시 이름이 변경되었을 때 업데이트하는 메서드
     public User update(String name) {
         this.name = name;
         return this;
     }
 
-    // Refresh Token 업데이트 메서드
     public void updateRefreshToken(String refreshToken) {
         this.refreshToken = refreshToken;
     }

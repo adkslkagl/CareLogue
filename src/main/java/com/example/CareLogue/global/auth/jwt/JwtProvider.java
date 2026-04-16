@@ -32,10 +32,14 @@ public class JwtProvider {
             @Value("${jwt.secret}") String secretKey,
             @Value("${jwt.access-token-validity-in-milliseconds}") long accessTokenValidityTime,
             @Value("${jwt.refresh-token-validity-in-milliseconds}") long refreshTokenValidityTime) {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+
+        // 🚀 수정된 부분: Base64 디코딩 대신 일반 문자열의 byte를 그대로 사용합니다.
+        // 만약 yml의 키가 Base64 형식이 아니라면 아래 방식이 정답입니다.
+        byte[] keyBytes = secretKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         this.key = Keys.hmacShaKeyFor(keyBytes);
+
         this.accessTokenValidityTime = accessTokenValidityTime;
-        this.refreshTokenValidityTime = refreshTokenValidityTime; // (추가)
+        this.refreshTokenValidityTime = refreshTokenValidityTime;
     }
 
     /**

@@ -18,7 +18,7 @@ import java.io.IOException;
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
     private final JwtProvider jwtProvider;
-    private final RedisService redisService; // (추가) 레디스 서비스 호출
+    private final RedisService redisService;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -29,22 +29,21 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         String uniqueId = (String) oAuth2User.getAttributes().get("sub");
         String role = authentication.getAuthorities().iterator().next().getAuthority();
 
-        // 1. Access Token & Refresh Token 둘 다 생성
+        // 1. 토큰 생성 (쿠키 적용 전이라 각각 String으로 받음)
+        // 만약 여기서 "필요한 타입: Tokens" 에러가 나면
+        // Tokens tokens = jwtProvider.createAllTokens(email, role); 로 바꿔야 합니다.
         String accessToken = jwtProvider.createAccessToken(email, role);
         String refreshToken = jwtProvider.createRefreshToken(email);
 
-        // 2. Refresh Token을 레디스에 저장 (TTL: 14일)
+        // 2. Redis에 Refresh Token 저장
         redisService.saveRefreshToken(email, refreshToken, jwtProvider.getRefreshTokenValidityTime());
 
-        // 3. 토큰 전달 (프론트엔드로 리다이렉트)
-        // 실제 운영에서는 Refresh Token은 HttpOnly 쿠키로 담아 보내는 것이 가장 안전합니다.
-        // 현재는 테스트를 위해 URL에 쿼리 파라미터로 두 토큰을 모두 보냅니다.
-        String targetUrl = UriComponentsBuilder.fromUriString("/loginSuccess")
+        // 3. 모든 정보를 URL 파라미터로 전달 (쿠키 사용 안 하던 시절)
+        String targetUrl = UriComponentsBuilder.fromUriString("http://localhost:8081/loginSuccess")
                 .queryParam("accessToken", accessToken)
                 .queryParam("refreshToken", refreshToken)
                 .queryParam("email", email)
                 .queryParam("uniqueId", uniqueId)
-
                 .build().toUriString();
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
